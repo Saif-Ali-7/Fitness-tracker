@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PulseTrack — Fitness Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #080c10;
+    --surface: #0e1318;
+    --card: #131920;
+    --border: #1e2830;
+    --accent: #00e5a0;
+    --accent2: #0088ff;
+    --accent3: #ff5e5e;
+    --accent4: #ffb347;
+    --text: #e8f0f8;
+    --muted: #5a7080;
+    --radius: 18px;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: var(--bg); color: var(--text);
+    font-family: 'Space Grotesk', sans-serif;
+    min-height: 100vh;
+    background-image: radial-gradient(ellipse at 0% 0%, #001a0d 0%, transparent 50%),
+                      radial-gradient(ellipse at 100% 100%, #000a1a 0%, transparent 50%);
+  }
+  /* Nav */
+  nav { display: flex; justify-content: space-between; align-items: center; padding: 20px 24px; border-bottom: 1px solid var(--border); }
+  .logo { font-family: 'Syne', sans-serif; font-size: 1.4rem; font-weight: 800; }
+  .logo span { color: var(--accent); }
+  .date-badge { background: var(--card); border: 1px solid var(--border); padding: 6px 14px; border-radius: 99px; font-size: 0.78rem; color: var(--muted); }
+
+  /* Layout */
+  .main { max-width: 900px; margin: 0 auto; padding: 24px 16px 80px; }
+
+  /* Stats Grid */
+  .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 24px; }
+  .stat-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 20px; position: relative; overflow: hidden; cursor: default;
+    transition: transform 0.2s, border-color 0.2s;
+  }
+  .stat-card:hover { transform: translateY(-3px); }
+  .stat-card.green { border-color: rgba(0,229,160,0.2); }
+  .stat-card.green:hover { border-color: rgba(0,229,160,0.5); }
+  .stat-card.blue { border-color: rgba(0,136,255,0.2); }
+  .stat-card.blue:hover { border-color: rgba(0,136,255,0.5); }
+  .stat-card.red { border-color: rgba(255,94,94,0.2); }
+  .stat-card.red:hover { border-color: rgba(255,94,94,0.5); }
+  .stat-card.orange { border-color: rgba(255,179,71,0.2); }
+  .stat-card.orange:hover { border-color: rgba(255,179,71,0.5); }
+  .stat-icon { font-size: 1.6rem; margin-bottom: 10px; }
+  .stat-val { font-family: 'Syne', sans-serif; font-size: 2rem; font-weight: 800; line-height: 1; }
+  .stat-val.green { color: var(--accent); }
+  .stat-val.blue { color: var(--accent2); }
+  .stat-val.red { color: var(--accent3); }
+  .stat-val.orange { color: var(--accent4); }
+  .stat-label { font-size: 0.75rem; color: var(--muted); margin-top: 4px; text-transform: uppercase; letter-spacing: 1px; }
+  .stat-progress { margin-top: 12px; height: 4px; background: var(--border); border-radius: 99px; overflow: hidden; }
+  .stat-bar { height: 100%; border-radius: 99px; transition: width 1s ease; }
+  .stat-bar.green { background: var(--accent); }
+  .stat-bar.blue { background: var(--accent2); }
+  .stat-bar.red { background: var(--accent3); }
+  .stat-bar.orange { background: var(--accent4); }
+  .stat-goal { font-size: 0.7rem; color: var(--muted); margin-top: 4px; }
+
+  /* Section Title */
+  .section-title { font-family: 'Syne', sans-serif; font-size: 1rem; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 14px; color: var(--muted); display: flex; align-items: center; justify-content: space-between; }
+
+  /* Weekly Chart */
+  .chart-wrap { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; margin-bottom: 24px; }
+  .week-chart { display: flex; align-items: flex-end; gap: 8px; height: 100px; margin-top: 16px; }
+  .day-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .day-bar-wrap { flex: 1; width: 100%; display: flex; align-items: flex-end; }
+  .day-bar { width: 100%; border-radius: 6px 6px 0 0; transition: height 0.8s cubic-bezier(.4,0,.2,1); min-height: 4px; position: relative; }
+  .day-bar:hover::after { content: attr(data-tip); position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); background: var(--text); color: var(--bg); font-size: 0.7rem; padding: 3px 7px; border-radius: 6px; white-space: nowrap; margin-bottom: 4px; }
+  .day-label { font-size: 0.68rem; color: var(--muted); text-transform: uppercase; }
+  .today-label { color: var(--accent); font-weight: 600; }
+
+  /* Log Section */
+  .log-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 580px) { .log-grid { grid-template-columns: 1fr; } }
+
+  /* Add Workout Form */
+  .form-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 22px; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 0.72rem; color: var(--muted); margin-bottom: 5px; text-transform: uppercase; letter-spacing: 1px; }
+  .field input, .field select {
+    width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+    color: var(--text); font-family: 'Space Grotesk', sans-serif; font-size: 0.9rem;
+    padding: 10px 12px; outline: none; transition: border-color 0.2s; appearance: none;
+  }
+  .field input:focus, .field select:focus { border-color: var(--accent); }
+  .btn {
+    width: 100%; padding: 13px; border-radius: 12px; border: none;
+    background: var(--accent); color: #000; font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.9rem; font-weight: 700; cursor: pointer; transition: all 0.2s; letter-spacing: 0.5px;
+  }
+  .btn:hover { background: #00ffb0; transform: translateY(-1px); box-shadow: 0 8px 24px rgba(0,229,160,0.3); }
+
+  /* Activity Feed */
+  .activity-feed { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 22px; overflow-y: auto; max-height: 380px; }
+  .activity-item { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+  .activity-item:last-child { border-bottom: none; }
+  .act-icon { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; font-size: 1rem; flex-shrink: 0; }
+  .act-info { flex: 1; }
+  .act-name { font-size: 0.88rem; font-weight: 500; }
+  .act-meta { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+  .act-cal { font-size: 0.78rem; color: var(--accent4); font-weight: 600; }
+  .act-del { background: none; border: none; color: var(--muted); cursor: pointer; padding: 4px 8px; border-radius: 6px; font-size: 0.8rem; transition: color 0.2s; }
+  .act-del:hover { color: var(--accent3); }
+  .empty-state { text-align: center; padding: 40px 0; color: var(--muted); font-size: 0.85rem; }
+  .empty-state .e-icon { font-size: 2rem; margin-bottom: 8px; }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">Pulse<span>Track</span></div>
+  <div class="date-badge" id="dateDisplay"></div>
+</nav>
+
+<div class="main">
+  <!-- Stats -->
+  <div class="stats-grid">
+    <div class="stat-card green">
+      <div class="stat-icon">👟</div>
+      <div class="stat-val green" id="stepsVal">0</div>
+      <div class="stat-label">Steps Today</div>
+      <div class="stat-progress"><div class="stat-bar green" id="stepsBar" style="width:0%"></div></div>
+      <div class="stat-goal" id="stepsGoal">Goal: 10,000</div>
+    </div>
+    <div class="stat-card blue">
+      <div class="stat-icon">⏱</div>
+      <div class="stat-val blue" id="timeVal">0 min</div>
+      <div class="stat-label">Active Time</div>
+      <div class="stat-progress"><div class="stat-bar blue" id="timeBar" style="width:0%"></div></div>
+      <div class="stat-goal" id="timeGoal">Goal: 60 min</div>
+    </div>
+    <div class="stat-card red">
+      <div class="stat-icon">🔥</div>
+      <div class="stat-val red" id="calVal">0</div>
+      <div class="stat-label">Calories Burned</div>
+      <div class="stat-progress"><div class="stat-bar red" id="calBar" style="width:0%"></div></div>
+      <div class="stat-goal" id="calGoal">Goal: 500 kcal</div>
+    </div>
+    <div class="stat-card orange">
+      <div class="stat-icon">🏋️</div>
+      <div class="stat-val orange" id="workoutsVal">0</div>
+      <div class="stat-label">Workouts Done</div>
+      <div class="stat-progress"><div class="stat-bar orange" id="workoutsBar" style="width:0%"></div></div>
+      <div class="stat-goal" id="workoutsGoal">Goal: 3 workouts</div>
+    </div>
+  </div>
+
+  <!-- Chart -->
+  <div class="chart-wrap">
+    <div class="section-title">Weekly Activity <span style="font-size:0.7rem;color:var(--muted)">calories burned</span></div>
+    <div class="week-chart" id="weekChart"></div>
+  </div>
+
+  <!-- Log & Feed -->
+  <div class="log-grid">
+    <div>
+      <div class="section-title">Log Workout</div>
+      <div class="form-card">
+        <div class="field">
+          <label>Exercise Type</label>
+          <select id="exType">
+            <option>🏃 Running</option>
+            <option>🚴 Cycling</option>
+            <option>🏊 Swimming</option>
+            <option>🏋️ Weight Training</option>
+            <option>🧘 Yoga</option>
+            <option>🤸 HIIT</option>
+            <option>🚶 Walking</option>
+            <option>⚽ Sports</option>
+            <option>🧗 Climbing</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <div class="field">
+            <label>Duration (min)</label>
+            <input type="number" id="exDuration" min="1" max="300" placeholder="30">
+          </div>
+          <div class="field">
+            <label>Calories</label>
+            <input type="number" id="exCalories" min="1" placeholder="200">
+          </div>
+        </div>
+        <div class="field">
+          <label>Steps (optional)</label>
+          <input type="number" id="exSteps" min="0" placeholder="0">
+        </div>
+        <button class="btn" onclick="logWorkout()">+ Log Workout</button>
+      </div>
+    </div>
+    <div>
+      <div class="section-title">Today's Activity</div>
+      <div class="activity-feed" id="activityFeed">
+        <div class="empty-state"><div class="e-icon">🏃</div>No workouts logged yet</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const COLORS = { 'Running':'#00e5a0','Cycling':'#0088ff','Swimming':'#00ccff','Weight Training':'#ff5e5e','Yoga':'#c084fc','HIIT':'#ffb347','Walking':'#80e080','Sports':'#f0a050','Climbing':'#a0d0ff' };
+
+let state = JSON.parse(localStorage.getItem('pulsetrack') || 'null') || {
+  logs: [], weekly: [120, 240, 180, 310, 90, 0, 0]
+};
+const today = new Date().getDay(); // 0=Sun
+
+function save() { localStorage.setItem('pulsetrack', JSON.stringify(state)); }
+
+function getTodayLogs() { return state.logs.filter(l => l.day === today); }
+function getDayStats() {
+  const logs = getTodayLogs();
+  return {
+    cals: logs.reduce((s,l) => s+l.cals, 0),
+    mins: logs.reduce((s,l) => s+l.mins, 0),
+    steps: logs.reduce((s,l) => s+l.steps, 0),
+    count: logs.length
+  };
+}
+
+function updateStats() {
+  const s = getDayStats();
+  document.getElementById('stepsVal').textContent = s.steps.toLocaleString();
+  document.getElementById('timeVal').textContent = s.mins + ' min';
+  document.getElementById('calVal').textContent = s.cals;
+  document.getElementById('workoutsVal').textContent = s.count;
+  document.getElementById('stepsBar').style.width = Math.min(100, (s.steps/10000)*100) + '%';
+  document.getElementById('timeBar').style.width = Math.min(100, (s.mins/60)*100) + '%';
+  document.getElementById('calBar').style.width = Math.min(100, (s.cals/500)*100) + '%';
+  document.getElementById('workoutsBar').style.width = Math.min(100, (s.count/3)*100) + '%';
+}
+
+function renderFeed() {
+  const feed = document.getElementById('activityFeed');
+  const logs = getTodayLogs().slice().reverse();
+  if (!logs.length) { feed.innerHTML = '<div class="empty-state"><div class="e-icon">🏃</div>No workouts logged yet</div>'; return; }
+  feed.innerHTML = logs.map((l, ri) => {
+    const origIdx = state.logs.length - 1 - ri;
+    const name = l.type.replace(/^[^\s]+ /, '');
+    const color = COLORS[name] || '#888';
+    return `<div class="activity-item">
+      <div class="act-icon" style="background:${color}22;color:${color}">${l.type.split(' ')[0]}</div>
+      <div class="act-info">
+        <div class="act-name">${name}</div>
+        <div class="act-meta">${l.mins} min · ${l.steps ? l.steps.toLocaleString()+' steps' : 'no steps'}</div>
+      </div>
+      <div class="act-cal">🔥 ${l.cals} kcal</div>
+      <button class="act-del" onclick="deleteLog(${state.logs.indexOf(l)})">✕</button>
+    </div>`;
+  }).join('');
+}
+
+function renderChart() {
+  const days = ['S','M','T','W','T','F','S'];
+  const max = Math.max(...state.weekly, 1);
+  const chart = document.getElementById('weekChart');
+  // update today's weekly calories
+  state.weekly[today] = getDayStats().cals;
+  chart.innerHTML = days.map((d, i) => {
+    const h = (state.weekly[i] / max) * 90;
+    const isToday = i === today;
+    const color = isToday ? 'var(--accent)' : 'var(--accent2)';
+    return `<div class="day-col">
+      <div class="day-bar-wrap">
+        <div class="day-bar" style="height:${h}px;background:${color};opacity:${isToday?1:0.5}" data-tip="${state.weekly[i]} kcal"></div>
+      </div>
+      <div class="day-label ${isToday?'today-label':''}">${d}</div>
+    </div>`;
+  }).join('');
+}
+
+function logWorkout() {
+  const type = document.getElementById('exType').value;
+  const mins = parseInt(document.getElementById('exDuration').value) || 0;
+  const cals = parseInt(document.getElementById('exCalories').value) || 0;
+  const steps = parseInt(document.getElementById('exSteps').value) || 0;
+  if (!mins && !cals) { alert('Please enter duration or calories.'); return; }
+  state.logs.push({ type, mins, cals, steps, day: today, time: Date.now() });
+  save(); updateStats(); renderFeed(); renderChart();
+  document.getElementById('exDuration').value = '';
+  document.getElementById('exCalories').value = '';
+  document.getElementById('exSteps').value = '';
+}
+
+function deleteLog(idx) {
+  state.logs.splice(idx, 1);
+  save(); updateStats(); renderFeed(); renderChart();
+}
+
+// Date
+const d = new Date();
+document.getElementById('dateDisplay').textContent = d.toLocaleDateString('en-US', { weekday:'short', month:'short', day:'numeric' });
+
+updateStats(); renderFeed(); renderChart();
+</script>
+</body>
+</html>
